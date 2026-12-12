@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      Order-grain fact table joining delivery timeline, items, payments, the latest
+      review and the customer's order sequence. Starting point for all analysis.
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        tests: [not_null]
+      - name: days_late
+        description: Calendar days between promised and actual delivery date (positive = late).
+      - name: is_late
+        description: Delivered on a later calendar date than promised.
+      - name: seller_missed_handoff
+        description: Seller handed the parcel to the carrier after the shipping limit Olist set.
+      - name: review_score
+        tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5], quote: false}
+  - name: dim_sellers
+    columns:
+      - name: seller_id
+        tests: [unique, not_null]
+      - name: late_rate
+        tests:
+          - value_in_range:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_monthly_kpis
+    columns:
+      - name: purchase_month
+        tests: [unique, not_null]

@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: olist
+    description: >
+      Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0).
+      ~100k orders placed 2016-09 to 2018-10 on the Olist marketplace.
+    meta:
+      external_location: "read_csv_auto('{{ var('raw_path') }}/olist_{name}_dataset.csv', header=true)"
+    tables:
+      - name: orders
+      - name: order_items
+      - name: order_reviews
+      - name: order_payments
+      - name: customers
+      - name: sellers
+      - name: products
+      - name: category_translation
+        meta:
+          external_location: "read_csv_auto('{{ var('raw_path') }}/product_category_name_translation.csv', header=true)"
