@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olist delivery promise dashboard</title>
+<meta name="claude:search" content="An analytics dashboard for a Brazilian e-commerce marketplace that shows how late deliveries drive negative reviews, where delivery delays come from, and what to fix. Readers scan headline figures, charts of review impact, delivery stages, routes and sellers, filter a monthly trend by customer state, and read recommendations. Styled like a central bank bulletin with charts and ruled columns of figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e9eef0);--ink2:light-dark(#5b6168,#9aa6ab);
+--rule:light-dark(#d9dde0,#2a3538);--grid:light-dark(#e7e7e7,#25302f);--base:light-dark(#c2c2c2,#475254);
+--teal:light-dark(#0b5d63,#5cc3c9);--band:light-dark(#f2f6f6,#121c1e);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--mute:light-dark(#b9c0c5,#4a5659);
+--tip:light-dark(#ffffff,#1b2527)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--rule);padding:32px 0 20px}
+.sub{color:var(--ink2);margin-top:10px;font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px;padding:24px 0 8px}
+@media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)!important}}
+.figs{border-top:2px solid var(--ink)}
+.fig{border-bottom:1px solid var(--rule);padding:12px 0}
+.fig b{display:block;font:600 30px/1.1 Inter,sans-serif;color:var(--ink)}
+.fig span{color:var(--ink2);font-size:14px}
+.fig b.acc{color:var(--teal)}
+section{padding:36px 0;border-top:1px solid var(--rule)}
+.lead{color:var(--ink2);font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:16px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.ct{font-weight:600;font-size:15px;margin:0 0 2px}.cs{color:var(--ink2);font-size:13px;margin:0 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:2px;border-radius:1px;vertical-align:3px;width:16px}
+.tip{position:absolute;pointer-events:none;background:var(--tip);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+.tip strong{font-size:15px;display:block}.tip .k{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:3px}
+details{margin-top:8px;font-size:13px}summary{cursor:pointer;color:var(--teal);min-height:32px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)}th{color:var(--ink2);font-weight:500}
+td.n,th.n{text-align:right}
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0 4px}
+select{font:16px Inter,sans-serif;padding:8px 12px;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+select:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.statrow{display:flex;flex-wrap:wrap;gap:24px;font-size:14px;color:var(--ink2)}.statrow b{color:var(--ink);font-size:18px;font-weight:600;margin-right:4px}
+.recs{counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:16px}
+.rec{border-top:2px solid var(--teal);padding-top:10px}.rec h3{font-size:17px;margin:0 0 6px}.rec p{font-size:15px;margin:0 0 6px}.rec .m{color:var(--teal);font-weight:600;font-size:14px}
+footer{border-top:2px solid var(--ink);padding:24px 0 48px;color:var(--ink2);font-size:14px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--ink2)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>A late delivery makes a 1–2 star review <span id="h-pp">52</span> points more likely</h1>
+<p class="sub" id="h-sub">Olist marketplace, Brazil · delivered orders bought January 2017 to August 2018 · public dataset</p>
+</div></header>
+
+<div class="wrap">
+<div class="hero">
+  <div>
+    <p class="ct">Share of orders reviewed 1–2 stars, by when the parcel arrived against the promised date</p>
+    <p class="cs" id="cs-dose">Bars show the observed rate; whiskers are 95% intervals; dashed line is the platform average</p>
+    <div class="chart" id="c-dose"></div>
+    <details><summary>Show data</summary><div class="scroll" id="t-dose"></div></details>
+  </div>
+  <div class="figs" id="figs"></div>
+</div>
+
+<section>
+  <h2>Late orders stay late in the carrier's hands</h2>
+  <p class="lead" id="l-stage"></p>
+  <div class="two">
+    <div>
+      <p class="ct">Average days per stage, on-time vs late orders</p>
+      <div class="legend" id="lg-stage"></div>
+      <div class="chart" id="c-stage"></div>
+      <details><summary>Show data</summary><div class="scroll" id="t-stage"></div></details>
+    </div>
+    <div>
+      <p class="ct">Late rate on the 10 worst routes (seller state to customer state, 300+ orders)</p>
+      <p class="cs">Dashed line is the platform late rate</p>
+      <div class="chart" id="c-route"></div>
+      <details><summary>Show data</summary><div class="scroll" id="t-route"></div></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>It is a network problem, not a few bad sellers</h2>
+  <p class="lead" id="l-seller"></p>
+  <div class="two">
+    <div>
+      <p class="ct">Seller late rate after empirical-Bayes shrinkage, by order volume</p>
+      <div class="legend" id="lg-seller"></div>
+      <div class="chart" id="c-seller"></div>
+      <p class="note">Sellers with 10+ delivered orders. Shrinkage pulls small sellers toward the platform rate, so a high dot is evidence, not noise.</p>
+    </div>
+    <div>
+      <p class="ct">Explore by customer state</p>
+      <div class="filter"><label for="st">Customer state</label><select id="st"></select></div>
+      <div class="statrow" id="st-stats"></div>
+      <div class="legend" id="lg-trend"></div>
+      <div class="chart" id="c-trend"></div>
+      <details><summary>Show data</summary><div class="scroll" id="t-trend"></div></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Shorter promises don't hold up; early warnings do</h2>
+  <p class="lead" id="l-front"></p>
+  <div class="two">
+    <div>
+      <p class="ct">Promise length vs late rate, 2018 test period</p>
+      <p class="cs">Each model point is one quantile setting; models only use data available at purchase time</p>
+      <div class="legend" id="lg-front"></div>
+      <div class="chart" id="c-front"></div>
+      <details><summary>Show data</summary><div class="scroll" id="t-front"></div></details>
+    </div>
+    <div>
+      <p class="ct">At-risk alert at carrier hand-off, 2018 test period</p>
+      <p class="cs">Flag an order when the days left before the promise are fewer than the route's typical transit time</p>
+      <div class="scroll" id="t-alert"></div>
+      <p class="note" id="n-exp"></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What to do</h2>
+  <div class="recs" id="recs"></div>
+</section>
+</div>
+
+<footer><div class="wrap">
+<p><b>Data:</b> Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0), 99,441 orders 2016–2018. Analysis window January 2017 to August 2018; orders with out-of-order timestamps excluded.</p>
+<p><b>Method:</b> dbt + DuckDB models with tests; effects are linear probability models with category, customer-state and month fixed effects, plus seller fixed effects for the within-seller estimate, standard errors clustered by seller. Promise models are back-tested on 2018 after selection on Q4 2017.</p>
+<p id="f-caveat"></p>
+</div></footer>
+
+<div class="tip" id="tip"></div>
+<script>
+{
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const pp = (v, d = 1) => (v * 100).toFixed(d) + ' pp';
+const fmt = v => Math.round(v).toLocaleString('en-US');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (parent, x, y, s, attrs = {}) => { const t = el('text', Object.assign({x, y, 'font-size': 12, fill: 'var(--ink2)', 'font-family': 'Inter,sans-serif'}, attrs), parent); t.textContent = s; return t; };
+const tip = $('tip');
+function showTip(host, evt, lines) {
+  tip.replaceChildren();
+  lines.forEach((l, i) => { const d = document.createElement(i === 0 ? 'strong' : 'div');
+    if (l.c) { const k = document.createElement('span'); k.className = 'k'; k.style.background = l.c; d.appendChild(k); }
+    d.appendChild(document.createTextNode(l.t)); tip.appendChild(d); });
+  const r = document.body.getBoundingClientRect();
+  let x = evt.clientX - r.left + 14, y = evt.clientY - r.top + 14;
+  tip.style.opacity = 1; const w = tip.offsetWidth;
+  if (x + w > document.body.clientWidth - 8) x = evt.clientX - r.left - w - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => tip.style.opacity = 0;
+function table(id, head, rows, num = []) {
+  const t = document.createElement('table'); t.className = 'stack';
+  const h = t.createTHead().insertRow(); head.forEach((c, i) => { const th = document.createElement('th'); th.textContent = c; if (num.includes(i)) th.className = 'n'; h.appendChild(th); });
+  const b = t.createTBody(); rows.forEach(r => { const tr = b.insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (num.includes(i)) td.className = 'n'; }); });
+  $(id).replaceChildren(t);
+}
+function legend(id, items) {
+  $(id).replaceChildren(...items.map(([label, color, line]) => { const s = document.createElement('span'); const i = document.createElement('i'); if (line) i.className = 'ln'; i.style.background = color; s.append(i, document.createTextNode(label)); return s; }));
+}
+function draw(id, h, fn) {
+  const host = $(id); const svg = el('svg', {role: 'img'}); host.replaceChildren(svg);
+  const render = () => { const w = host.clientWidth; if (!w) return; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('height', h); svg.replaceChildren(); fn(svg, w, h, host); };
+  const ro = new ResizeObserver(render); ro.observe(host); return render;
+}
+const niceMax = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; };
+function yAxis(g, x0, x1, y, max, ticks, f) { for (let i = 0; i <= ticks; i++) { const v = max * i / ticks, yy = y(v); el('line', {x1: x0, x2: x1, y1: yy, y2: yy, stroke: i ? 'var(--grid)' : 'var(--base)', 'stroke-width': 1}, g); txt(g, x0 - 6, yy + 4, f(v), {'text-anchor': 'end'}); } }
+const barPath = (x, y, w, h, r = 4) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+const hbarPath = (x, y, w, h, r = 4) => { r = Math.min(r, w, h / 2); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; };
+
+/* ---------- header figures ---------- */
+const K = D.kpis, Q1 = D.q1, Q3 = D.q3, Q4 = D.q4, V = D.q6;
+$('h-pp').textContent = (Q1.neg.within_seller.estimate * 100).toFixed(0);
+$('h-sub').textContent = `Olist marketplace, Brazil · ${fmt(D.data.analysis_orders)} delivered orders bought January 2017 to August 2018 · public dataset`;
+const figs = [
+  [pct(K.late_rate), 'of delivered orders arrived after the promised date', false],
+  [`${K.avg_promised_days.toFixed(1)} vs ${K.avg_lead_days.toFixed(1)} days`, 'average promised vs actual delivery time', false],
+  [`+${pp(Q1.neg.within_seller.estimate)}`, `higher chance of a 1–2 star review when late, same seller (95% CI ${pp(Q1.neg.within_seller.ci_low, 0)} to ${pp(Q1.neg.within_seller.ci_high, 0)})`, true],
+  [pct(Q3.share_of_late_saved_by_sla, 0), 'of late orders would have arrived on time if sellers met their hand-off deadline', true],
+  [`${fmt(V.negative_reviews_from_lateness)}`, 'negative reviews a year caused by lateness (Sep 2017 to Aug 2018)', false],
+];
+$('figs').replaceChildren(...figs.map(([b, s, acc]) => { const d = document.createElement('div'); d.className = 'fig'; const bb = document.createElement('b'); bb.textContent = b; if (acc) bb.className = 'acc'; const sp = document.createElement('span'); sp.textContent = s; d.append(bb, sp); return d; }));
+
+/* ---------- hero: dose response ---------- */
+const dose = D.dose;
+$('cs-dose').textContent = `Bars show the observed rate; whiskers are 95% intervals; dashed line is the platform average (${pct(K.negative_rate)})`;
+draw('c-dose', 340, (svg, w, h, host) => {
+  const m = {l: 44, r: 8, t: 22, b: 44}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const max = niceMax(Math.max(...dose.map(d => d.neg_ci[1]))), y = v => m.t + ih - v / max * ih;
+  yAxis(svg, m.l, w - m.r, y, max, 4, v => pct(v, 0));
+  const bw = iw / dose.length, barW = Math.min(36, bw * 0.6);
+  dose.forEach((d, i) => {
+    const cx = m.l + bw * i + bw / 2, late = /late/.test(d.bucket), col = late ? 'var(--s1)' : 'var(--mute)';
+    const g = el('g', {tabindex: 0, 'aria-label': `${d.bucket}: ${pct(d.negative_rate)}`}, svg);
+    el('path', {d: barPath(cx - barW / 2, y(d.negative_rate), barW, y(0) - y(d.negative_rate)), fill: col}, g);
+    el('line', {x1: cx, x2: cx, y1: y(d.neg_ci[0]), y2: y(d.neg_ci[1]), stroke: 'var(--ink)', 'stroke-width': 1.25}, g);
+    txt(g, cx, y(d.neg_ci[1]) - 6, pct(d.negative_rate, 0), {'text-anchor': 'middle', fill: 'var(--ink)', 'font-weight': 600});
+    const words = d.bucket.split(' '); txt(g, cx, h - m.b + 16, words[0], {'text-anchor': 'middle'}); txt(g, cx, h - m.b + 30, words.slice(1).join(' '), {'text-anchor': 'middle'});
+    el('rect', {x: cx - bw / 2, y: m.t, width: bw, height: ih, fill: 'transparent'}, g);
+    const on = e => showTip(host, e, [{t: pct(d.negative_rate)}, {t: `${d.bucket} · ${fmt(d.orders)} orders`}, {t: `95% CI ${pct(d.neg_ci[0])} to ${pct(d.neg_ci[1])}`}, {t: `5-star share ${pct(d.five_star_rate)}`}]);
+    g.addEventListener('pointermove', on); g.addEventListener('pointerleave', hideTip);
+    g.addEventListener('focus', () => { const r = g.getBoundingClientRect(); on({clientX: r.right, clientY: r.top}); }); g.addEventListener('blur', hideTip);
+  });
+  const ay = y(K.negative_rate);
+  el('line', {x1: m.l, x2: w - m.r, y1: ay, y2: ay, stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}, svg);
+});
+table('t-dose', ['Arrival vs promise', 'Orders', '1–2 star share', '95% CI', '5-star share'], dose.map(d => [d.bucket, fmt(d.orders), pct(d.negative_rate), `${pct(d.neg_ci[0])} to ${pct(d.neg_ci[1])}`, pct(d.five_star_rate)]), [1, 2, 4]);
+
+/* ---------- stages ---------- */
+$('l-stage').textContent = `Late orders spend on average ${Q3.stages[1].carrier_transit.toFixed(0)} days with the carrier against ${Q3.stages[0].carrier_transit.toFixed(0)} for on-time orders, and twice as long with the seller (${Q3.stages[1].seller_handling.toFixed(1)} vs ${Q3.stages[0].seller_handling.toFixed(1)} days). ${pct(Q3.share_of_late_with_missed_handoff, 0)} of late orders were handed to the carrier after the seller's deadline; orders that missed it were late ${pct(Q3.late_rate_if_missed_handoff, 0)} of the time against ${pct(Q3.late_rate_if_handoff_on_time, 0)}. One route, São Paulo to Rio de Janeiro, accounts for ${pct(Q3.late_share_sp_rj, 0)} of all late orders.`;
+const stK = [['approval', 'Payment approval', 'var(--s1)'], ['seller_handling', 'Seller handling', 'var(--s2)'], ['carrier_transit', 'Carrier transit', 'var(--s3)']];
+legend('lg-stage', stK.map(([, l, c]) => [l, c]));
+draw('c-stage', 150, (svg, w, h, host) => {
+  const m = {l: 64, r: 16, t: 8, b: 26}, iw = w - m.l - m.r;
+  const tot = Q3.stages.map(s => stK.reduce((a, [k]) => a + s[k], 0)), max = niceMax(Math.max(...tot)), x = v => m.l + v / max * iw;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4; el('line', {x1: x(v), x2: x(v), y1: m.t, y2: h - m.b, stroke: i ? 'var(--grid)' : 'var(--base)'}, svg); txt(svg, x(v), h - 8, v.toFixed(0) + 'd', {'text-anchor': 'middle'}); }
+  Q3.stages.forEach((s, i) => {
+    const yy = m.t + 14 + i * 52, bh = 24; let acc = 0;
+    txt(svg, m.l - 8, yy + 16, s.group, {'text-anchor': 'end', fill: 'var(--ink)'});
+    stK.forEach(([k, l, c], j) => {
+      const x0 = x(acc) + (j ? 1 : 0), x1 = x(acc + s[k]) - (j < 2 ? 1 : 0); acc += s[k];
+      const wd = Math.max(x1 - x0, 0.5), g = el('g', {tabindex: 0}, svg);
+      el(j === 2 ? 'path' : 'rect', j === 2 ? {d: hbarPath(x0, yy, wd, bh), fill: c} : {x: x0, y: yy, width: wd, height: bh, fill: c}, g);
+      const lab = s[k].toFixed(1) + 'd'; if (wd > lab.length * 7 + 10) txt(g, x0 + 6, yy + 16, lab, {fill: '#fff', 'font-weight': 600});
+      const on = e => showTip(host, e, [{t: s[k].toFixed(1) + ' days'}, {t: `${l} · ${s.group}`, c}]);
+      g.addEventListener('pointermove', on); g.addEventListener('pointerleave', hideTip);
+    });
+    txt(svg, x(acc) + 6, yy + 16, tot[i].toFixed(1) + 'd', {fill: 'var(--ink)', 'font-weight': 600});
+  });
+});
+table('t-stage', ['Group', 'Approval (days)', 'Seller handling', 'Carrier transit'], Q3.stages.map(s => [s.group, s.approval.toFixed(1), s.seller_handling.toFixed(1), s.carrier_transit.toFixed(1)]), [1, 2, 3]);
+
+/* ---------- routes ---------- */
+const routes = Q3.worst_routes;
+draw('c-route', routes.length * 30 + 30, (svg, w, h, host) => {
+  const m = {l: 60, r: 44, t: 4, b: 24}, iw = w - m.l - m.r, max = niceMax(Math.max(...routes.map(r => r.late_rate))), x = v => m.l + v / max * iw;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4; el('line', {x1: x(v), x2: x(v), y1: m.t, y2: h - m.b, stroke: i ? 'var(--grid)' : 'var(--base)'}, svg); txt(svg, x(v), h - 6, pct(v, 0), {'text-anchor': 'middle'}); }
+  routes.forEach((r, i) => {
+    const yy = m.t + 6 + i * 30, g = el('g', {tabindex: 0}, svg);
+    txt(g, m.l - 8, yy + 13, r.route.replace('>', ' → '), {'text-anchor': 'end', fill: 'var(--ink)'});
+    el('path', {d: hbarPath(m.l, yy, x(r.late_rate) - m.l, 18), fill: r.route === 'SP>RJ' ? 'var(--s2)' : 'var(--s1)'}, g);
+    txt(g, x(r.late_rate) + 6, yy + 13, pct(r.late_rate, 0), {fill: 'var(--ink)'});
+    const on = e => showTip(host, e, [{t: pct(r.late_rate)}, {t: `${r.route.replace('>', ' → ')} · ${fmt(r.orders)} orders`}, {t: `Promised ${r.promised.toFixed(1)}d, actual ${r.lead.toFixed(1)}d`}]);
+    g.addEventListener('pointermove', on); g.addEventListener('pointerleave', hideTip);
+  });
+  const ax = x(K.late_rate); el('line', {x1: ax, x2: ax, y1: m.t, y2: h - m.b, stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}, svg);
+});
+table('t-route', ['Route', 'Orders', 'Late rate', 'Promised days', 'Actual days'], routes.map(r => [r.route.replace('>', ' → '), fmt(r.orders), pct(r.late_rate), r.promised.toFixed(1), r.lead.toFixed(1)]), [1, 2, 3, 4]);
+
+/* ---------- sellers ---------- */
+$('l-seller').textContent = `Of ${fmt(Q4.sellers)} sellers, only ${Q4.flagged_sellers} are credibly more than twice as late as the platform (posterior probability above 90%), and together they hold ${pct(Q4.flagged_share_of_late)} of late orders. The busiest 10% of sellers carry ${pct(Q4.top10pct_share_of_late, 0)} of late orders but also ${pct(Q4.top10pct_share_of_orders, 0)} of all orders: lateness follows volume, routes and season, so the fix is in the network, not in removing sellers.`;
+legend('lg-seller', [['Seller', 'var(--s1)'], ['Credibly 2× platform', 'var(--s2)']]);
+const sc = Q4.scatter;
+draw('c-seller', 300, (svg, w, h, host) => {
+  const m = {l: 44, r: 12, t: 10, b: 34}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const xmax = Math.max(...sc.map(s => s.orders)), lx = v => m.l + Math.log10(v / 10) / Math.log10(xmax / 10) * iw;
+  const ymax = niceMax(Math.max(...sc.map(s => s.eb_rate))), y = v => m.t + ih - v / ymax * ih;
+  yAxis(svg, m.l, w - m.r, y, ymax, 4, v => pct(v, 0));
+  [10, 30, 100, 300, 1000].filter(v => v <= xmax).forEach(v => txt(svg, lx(v), h - 14, fmt(v), {'text-anchor': 'middle'}));
+  txt(svg, m.l + iw / 2, h, 'Delivered orders (log scale)', {'text-anchor': 'middle'});
+  const ay = y(Q4.platform_late_rate * 2); el('line', {x1: m.l, x2: w - m.r, y1: ay, y2: ay, stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4'}, svg);
+  txt(svg, w - m.r, ay - 6, `2× platform (${pct(Q4.platform_late_rate * 2, 0)})`, {'text-anchor': 'end'});
+  const pts = sc.map(s => ({s, x: lx(s.orders), y: y(s.eb_rate)}));
+  pts.filter(p => !p.s.flag).forEach(p => el('circle', {cx: p.x, cy: p.y, r: 3, fill: 'var(--s1)', 'fill-opacity': 0.45}, svg));
+  pts.filter(p => p.s.flag).forEach(p => el('circle', {cx: p.x, cy: p.y, r: 5, fill: 'var(--s2)', stroke: 'var(--bg)', 'stroke-width': 2}, svg));
+  const hit = el('rect', {x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent'}, svg);
+  hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let b = null, bd = 1e9; for (const p of pts) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < bd) { bd = d; b = p; } } if (b && bd < 900) showTip(host, e, [{t: pct(b.s.eb_rate) + ' shrunken late rate'}, {t: `${fmt(b.s.orders)} orders · raw ${pct(b.s.raw_rate)}`}, {t: b.s.flag ? 'Credibly 2× platform' : 'Not distinguishable from 2× platform'}]); else hideTip(); });
+  hit.addEventListener('pointerleave', hideTip);
+});
+
+/* ---------- state filter + trend ---------- */
+const MS = D.monthly_by_state, states = [...new Set(MS.map(r => r.customer_state))].sort();
+const sel = $('st'); const all = document.createElement('option'); all.value = 'ALL'; all.textContent = 'All states'; sel.appendChild(all);
+const stateOrders = Object.fromEntries(D.by_state.map(s => [s.customer_state, s.orders]));
+states.sort((a, b) => stateOrders[b] - stateOrders[a]).forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = `${s} (${fmt(stateOrders[s])} orders)`; sel.appendChild(o); });
+try { const saved = localStorage.getItem('olist-state'); if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved; } catch (e) {}
+legend('lg-trend', [['Late rate', 'var(--s1)', true], ['1–2 star share', 'var(--s2)', true]]);
+let series = [];
+function compute() {
+  const s = sel.value, by = {};
+  MS.filter(r => s === 'ALL' || r.customer_state === s).forEach(r => { const b = by[r.month] || (by[r.month] = {orders: 0, late: 0, neg: 0, reviews: 0}); b.orders += r.orders; b.late += r.late; b.neg += r.neg; b.reviews += r.reviews; });
+  series = Object.keys(by).sort().map(k => ({month: k, ...by[k], lr: by[k].late / by[k].orders, nr: by[k].reviews ? by[k].neg / by[k].reviews : 0}));
+  const tot = series.reduce((a, r) => ({o: a.o + r.orders, l: a.l + r.late, n: a.n + r.neg, rv: a.rv + r.reviews}), {o: 0, l: 0, n: 0, rv: 0});
+  $('st-stats').replaceChildren(...[[fmt(tot.o), 'orders'], [pct(tot.l / tot.o), 'late'], [pct(tot.n / tot.rv), 'reviewed 1–2 stars']].map(([b, t]) => { const d = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; d.append(bb, document.createTextNode(t)); return d; }));
+  table('t-trend', ['Month', 'Orders', 'Late rate', '1–2 star share'], series.map(r => [r.month, fmt(r.orders), pct(r.lr), pct(r.nr)]), [1, 2, 3]);
+}
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mlab = k => `${months[+k.slice(5) - 1]} ${k.slice(2, 4)}`;
+const redrawTrend = draw('c-trend', 260, (svg, w, h, host) => {
+  if (!series.length) return;
+  const m = {l: 44, r: 14, t: 10, b: 26}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const max = niceMax(Math.max(0.05, ...series.map(r => Math.max(r.lr, r.nr)))), y = v => m.t + ih - v / max * ih, x = i => m.l + i / (series.length - 1) * iw;
+  yAxis(svg, m.l, w - m.r, y, max, 4, v => pct(v, 0));
+  series.forEach((r, i) => { if (i % 3 === 0) txt(svg, x(i), h - 6, mlab(r.month), {'text-anchor': 'middle'}); });
+  [['lr', 'var(--s1)'], ['nr', 'var(--s2)']].forEach(([k, c]) => {
+    el('path', {d: series.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[k])}`).join(''), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, svg);
+    const last = series.length - 1; el('circle', {cx: x(last), cy: y(series[last][k]), r: 4, fill: c, stroke: 'var(--bg)', 'stroke-width': 2}, svg);
+  });
+  const cross = el('line', {y1: m.t, y2: h - m.b, stroke: 'var(--base)', opacity: 0}, svg);
+  const hit = el('rect', {x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent'}, svg);
+  hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(series.length - 1, Math.round((e.clientX - r.left - m.l) / iw * (series.length - 1)))); const s = series[i]; cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+    showTip(host, e, [{t: mlab(s.month) + ` · ${fmt(s.orders)} orders`}, {t: `${pct(s.lr)} late`, c: css('--s1') || '#257de0'}, {t: `${pct(s.nr)} reviewed 1–2 stars`, c: css('--s2') || '#f47230'}]); });
+  hit.addEventListener('pointerleave', () => { hideTip(); cross.setAttribute('opacity', 0); });
+});
+sel.addEventListener('change', () => { try { localStorage.setItem('olist-state', sel.value); } catch (e) {} compute(); redrawTrend(); });
+compute(); redrawTrend();
+
+/* ---------- frontier ---------- */
+const F = D.q5f, A = D.q5a, E = D.q5e;
+const er = F.equal_reliability_days;
+$('l-front').textContent = `Olist promises ${K.avg_promised_days.toFixed(0)} days for parcels that take ${K.avg_lead_days.toFixed(0)}, so shortening the promise looks tempting. Route-level models only matched Olist's reliability with a ${(er.olist_test - er.rolling_test).toFixed(1)}-day shorter promise in 2018, and needed a ${(er.rolling_validation - er.olist_validation).toFixed(1)}-day longer one during the late-2017 peak. The padding buys insurance against demand and carrier shocks, which history alone does not predict. A hand-off alert is the better lever: it finds orders at risk while there is still time to act.`;
+legend('lg-front', [['Fixed route model', 'var(--s1)', true], ['Monthly-refreshed route model', 'var(--s2)', true], ['Olist today', 'var(--s3)']]);
+draw('c-front', 300, (svg, w, h, host) => {
+  const m = {l: 44, r: 16, t: 12, b: 34}, iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const all = [...F.static_test, ...F.rolling_test, F.olist_test];
+  const x0 = Math.floor(Math.min(...all.map(p => p.avg_promise_days)) / 2) * 2, x1 = Math.ceil(Math.max(...all.map(p => p.avg_promise_days)) / 2) * 2;
+  const ymax = niceMax(Math.max(...all.map(p => p.late_rate))), x = v => m.l + (v - x0) / (x1 - x0) * iw, y = v => m.t + ih - v / ymax * ih;
+  yAxis(svg, m.l, w - m.r, y, ymax, 4, v => pct(v, 0));
+  for (let v = x0; v <= x1; v += 4) txt(svg, x(v), h - 16, v + 'd', {'text-anchor': 'middle'});
+  txt(svg, m.l + iw / 2, h, 'Average promised days', {'text-anchor': 'middle'});
+  const pts = [];
+  [[F.static_test, 'var(--s1)', 'Fixed route model'], [F.rolling_test, 'var(--s2)', 'Monthly-refreshed']].forEach(([c, col, name]) => {
+    el('path', {d: c.map((p, i) => `${i ? 'L' : 'M'}${x(p.avg_promise_days)},${y(p.late_rate)}`).join(''), fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round'}, svg);
+    c.forEach(p => { el('circle', {cx: x(p.avg_promise_days), cy: y(p.late_rate), r: 4, fill: col, stroke: 'var(--bg)', 'stroke-width': 2}, svg); pts.push({x: x(p.avg_promise_days), y: y(p.late_rate), lines: [{t: `${pct(p.late_rate)} late`}, {t: `${name}, quantile ${p.q}`}, {t: `${p.avg_promise_days.toFixed(1)} promised days`}]}); });
+  });
+  const o = F.olist_test; el('circle', {cx: x(o.avg_promise_days), cy: y(o.late_rate), r: 6, fill: 'var(--s3)', stroke: 'var(--bg)', 'stroke-width': 2}, svg);
+  txt(svg, x(o.avg_promise_days) + 10, y(o.late_rate) - 8, 'Olist today', {fill: 'var(--ink)', 'font-weight': 600});
+  pts.push({x: x(o.avg_promise_days), y: y(o.late_rate), lines: [{t: `${pct(o.late_rate)} late`}, {t: 'Olist today'}, {t: `${o.avg_promise_days.toFixed(1)} promised days`}]});
+  const hit = el('rect', {x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent'}, svg);
+  hit.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let b = null, bd = 1e9; for (const p of pts) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < bd) { bd = d; b = p; } } if (b && bd < 1600) showTip(host, e, b.lines); else hideTip(); });
+  hit.addEventListener('pointerleave', hideTip);
+});
+table('t-front', ['Model', 'Quantile', 'Promised days', 'Late rate'], [...F.static_test.map(p => ['Fixed route', p.q, p.avg_promise_days.toFixed(1), pct(p.late_rate)]), ...F.rolling_test.map(p => ['Monthly-refreshed', p.q, p.avg_promise_days.toFixed(1), pct(p.late_rate)]), ['Olist today', '', F.olist_test.avg_promise_days.toFixed(1), pct(F.olist_test.late_rate)]], [1, 2, 3]);
+const tiers = A.test.filter(r => r.q === 0.5 || r.q === A.q_star);
+table('t-alert', ['Alert threshold', 'Orders flagged', 'Of those, late', 'Late orders caught', 'Lift vs base'], tiers.map(r => [r.q === 0.5 ? 'Route median transit (outreach)' : `Route P${Math.round(r.q * 100)} transit (watch list)`, pct(r.flag_rate), pct(r.precision, 0), pct(r.recall, 0), (r.precision / A.base_late_rate_test).toFixed(1) + '×']), [1, 2, 3, 4]);
+$('n-exp').textContent = `Base late rate in 2018: ${pct(A.base_late_rate_test)}. The watch-list threshold was chosen on Q4 2017 data. Proposed pilot: send a proactive delay message to half of the watch-list orders; to detect a ${E.mde_pp.toFixed(0)}-point drop from a ${pct(E.baseline_negative_rate_flagged)} 1–2 star share needs ${fmt(E.n_per_arm)} orders per arm, about ${Math.ceil(E.weeks_needed)} weeks at ${fmt(E.flagged_per_week)} flagged orders a week.`;
+
+/* ---------- recommendations ---------- */
+const R = [
+  ['Enforce the seller hand-off deadline', `Automated reminders at 24 hours and a ranking penalty after a miss. Sellers who miss it are late ${pct(Q3.late_rate_if_missed_handoff, 0)} of the time.`, `About ${fmt(V.sla_late_orders_avoided)} late orders and ${fmt(V.sla_negative_reviews_avoided)} negative reviews a year avoided`],
+  ['Fix the São Paulo to Rio and Northeast lanes', `Routes with a late rate above 10% carry ${pct(Q3.late_share_from_routes_over_10pct, 0)} of late orders. Review carrier performance on these lanes first, starting with São Paulo to Rio.`, `Target: halve the late rate on the top 3 lanes`],
+  ['Warn customers before the promise breaks', `Use the hand-off alert to send a proactive message and a new date, and test it in a 50/50 pilot before rolling out.`, `${fmt(E.n_per_arm * 2)}-order pilot, about ${Math.ceil(E.weeks_needed)} weeks`],
+  ['Keep the delivery promise as it is for now', `Models built on delivery history cannot shorten it safely; revisit once carrier capacity and volume forecasts are in the data.`, 'No change; revisit after peak season'],
+];
+$('recs').replaceChildren(...R.map(([h, p, m]) => { const d = document.createElement('div'); d.className = 'rec'; const hh = document.createElement('h3'); hh.textContent = h; const pp_ = document.createElement('p'); pp_.textContent = p; const mm = document.createElement('p'); mm.className = 'm'; mm.textContent = m; d.append(hh, pp_, mm); return d; }));
+$('f-caveat').textContent = `Caveats: reviews are written after delivery, so the review effect is measured, not experimental; a placebo test (the seller's next order being late) moves the 1–2 star share by only ${pp(D.placebo.estimate)}, against ${pp(Q1.neg.within_seller.estimate)} for the order's own lateness. A late first order lowers 180-day repeat purchase by ${pp(-D.q2.controls_fe.estimate, 2)} (95% CI ${pp(-D.q2.controls_fe.ci_high, 2)} to ${pp(-D.q2.controls_fe.ci_low, 2)}), not significant: repeat purchase is rare on Olist (${pct(K.repeat_customer_share)} of customers), so the cost of lateness shows up in ratings, not in lost repeat revenue.`;
+}
+</script>
+</body>
+</html>
