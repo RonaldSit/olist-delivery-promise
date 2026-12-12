@@ -1,0 +1,9 @@
+warehouse/*.duckdb
+warehouse/*.wal
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+__pycache__/
+.venv/
+# raw data is licensed CC BY-NC-SA; fetch it with scripts/fetch_data.sh
+data/raw/*.csv
